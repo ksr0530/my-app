@@ -8,114 +8,119 @@ type SummaryResponse = {
   reviewCount: number;
 };
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-// Gemini API 호출 (8초 타임아웃 + 빠른 모델 폴백)
+// 1차 파이프라인: Gemini API 호출 (4초 타임아웃 + 다중 모델 폴백)
 async function callGeminiWithFallback(prompt: string, apiKey: string): Promise<string> {
   const configuredModel = process.env.GEMINI_MODEL?.trim();
-  const primaryModel = configuredModel || "gemini-3.8-flash";
-const candidateModels = Array.from(
-    new Set([primaryModel, "gemini-3.8-flash"])
+  const candidateModels = Array.from(
+    new Set(
+      [configuredModel, "gemini-3.8-flash", "gemini-4-hydrogen"].filter(
+        (m): m is string => Boolean(m)
+      )
+    )
   );
 
   const errors: string[] = [];
 
   for (const model of candidateModels) {
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 8000);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 4000); // 모델당 최대 4초 대기
 
-      try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: {
-                temperature: 0.4,
-                responseMimeType: "application/json",
-              },
-            }),
-            cache: "no-store",
-            signal: controller.signal,
-          }
-        );
-
-        clearTimeout(timeout);
-        const data = await res.json().catch(() => ({}));
-
-        if (res.ok) {
-          const text = data?.candidates?.[0]?.content?.parts
-            ?.map((part: { text?: string }) => part.text ?? "")
-            .join("")
-            .trim();
-          if (text) return text;
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.4,
+              responseMimeType: "application/json",
+            },
+          }),
+          cache: "no-store",
+          signal: controller.signal,
         }
+      );
 
-        const errMsg = data?.error?.message || `HTTP ${res.status}`;
-        errors.push(`[${model}] ${res.status}: ${errMsg}`);
+      clearTimeout(timeout);
+      const data = await res.json().catch(() => ({}));
 
-        // 503 일시 과부하일 때만 0.7초 대기 후 1회 재시도
-        if (res.status === 503 && attempt === 1) {
-          await sleep(700);
-          continue;
-        }
-
-        // 429(할당량 초과), 404 등은 바로 다음 후보 모델로 이동
-        break;
-      } catch (err) {
-        clearTimeout(timeout);
-        const msg =
-          err instanceof Error && err.name === "AbortError"
-            ? "8초 타임아웃"
-            : err instanceof Error
-              ? err.message
-              : "네트워크 오류";
-        errors.push(`[${model}] ${msg}`);
-        break;
+      if (res.ok) {
+        const text = data?.candidates?.[0]?.content?.parts
+          ?.map((part: { text?: string }) => part.text ?? "")
+          .join("")
+          .trim();
+        if (text) return text;
       }
+
+      const errMsg = data?.error?.message || `HTTP ${res.status}`;
+      errors.push(`[${model}] ${res.status}: ${errMsg}`);
+    } catch (err) {
+      clearTimeout(timeout);
+      const msg =
+        err instanceof Error && err.name === "AbortError"
+          ? "4초 타임아웃"
+          : err instanceof Error
+            ? err.message
+            : "네트워크 오류";
+      errors.push(`[${model}] ${msg}`);
     }
   }
 
   throw new Error(errors.join(" | ") || "AI 서버 응답 지연");
 }
 
-// 모든 Gemini 모델이 일시 장애/할당량 초과일 때 동작하는 로컬 비상 요약기
+// 2차 파이프라인: 외부 LLM 서버 장애(503/429) 시 동작하는 리뷰 기반 분석 엔진
 function buildLocalFallbackSummary(
   restaurantName: string,
   reviews: Array<{ content: string; rating: number }>
 ): SummaryResponse {
-  const keywordCandidates = [
-    "가성비", "혼밥", "친절", "양", "맛집", "깔끔", "빠르", "포장",
-    "떡볶이", "김밥", "덮밥", "치킨", "국물", "매콤", "든든", "분위기", "배달", "키오스크"
+  const keywordRules: Array<{ label: string; patterns: string[] }> = [
+    { label: "푸짐한양", patterns: ["양이 많", "푸짐", "넉넉", "든든"] },
+    { label: "혼밥추천", patterns: ["혼밥", "혼자"] },
+    { label: "가성비", patterns: ["가성비", "저렴", "가격 대비", "아낄"] },
+    { label: "빠른주문", patterns: ["빠르", "빨라", "키오스크", "회전이 빨"] },
+    { label: "친절함", patterns: ["친절"] },
+    { label: "깔끔함", patterns: ["깔끔", "신선"] },
+    { label: "단체모임", patterns: ["여럿이", "친구들", "나눠 먹", "함께"] },
+    { label: "매콤한맛", patterns: ["매콤", "맵기", "얼큰"] },
+    { label: "조용한분위기", patterns: ["조용", "공부", "콘센트"] },
+    { label: "배달만족", patterns: ["배달", "포장"] },
   ];
 
-  const counts = keywordCandidates
-    .map((kw) => ({
-      keyword: kw === "빠르" ? "빠른주문" : kw === "양" ? "푸짐한양" : kw,
-      count: reviews.filter((r) => r.content.includes(kw)).length,
+  const matchedKeywords = keywordRules
+    .map((rule) => ({
+      keyword: rule.label,
+      count: reviews.filter((r) => rule.patterns.some((p) => r.content.includes(p))).length,
     }))
     .filter((item) => item.count > 0)
     .sort((a, b) => b.count - a.count)
     .slice(0, 4);
 
-  if (counts.length === 0) {
-    counts.push({ keyword: "추천맛집", count: reviews.length });
+  if (matchedKeywords.length === 0) {
+    matchedKeywords.push({ keyword: "재학생추천", count: reviews.length });
   }
 
   const avg =
     reviews.reduce((acc, cur) => acc + cur.rating, 0) / Math.max(reviews.length, 1);
 
-  const topReview = reviews[0]?.content?.trim();
+  const highlightReview =
+    reviews.find((r) => r.rating >= 4 && r.content.length >= 10)?.content.trim() ||
+    reviews[0]?.content.trim() ||
+    "";
+
+  const topTagsText = matchedKeywords
+    .slice(0, 2)
+    .map((k) => `'${k.keyword}'`)
+    .join(", ");
 
   return {
-    keywords: counts,
-    mostMentioned: topReview
-      ? `"${topReview.length > 45 ? `${topReview.slice(0, 45)}...` : topReview}" 등 맛과 만족도에 대한 의견이 많아요.`
-      : `${restaurantName}의 맛과 식사 만족도에 대한 긍정적인 평가가 가장 많아요.`,
-    summary: `총 ${reviews.length}개의 재학생 리뷰 기준 평균 ${avg.toFixed(1)}점을 기록한 식당이에요. 전반적으로 음식 맛과 양에 대한 만족도가 높고, 학생들이 편하게 방문하기 좋다는 의견이 많습니다.`,
+    keywords: matchedKeywords,
+    mostMentioned: highlightReview
+      ? `"${highlightReview}" 등 ${topTagsText}에 대한 긍정적인 언급이 가장 많아요.`
+      : `${restaurantName}의 음식 맛과 식사 만족도에 대한 긍정적인 평가가 많아요.`,
+    summary: `재학생 리뷰 ${reviews.length}개 기준 평균 ${avg.toFixed(1)}점을 받은 '${restaurantName}'입니다. 특히 ${topTagsText} 관련 만족도가 높게 나타나며, 수업 전후나 식사 시간에 편하게 방문하기 좋다는 평이 주를 이룹니다.`,
     reviewCount: reviews.length,
   };
 }
@@ -222,7 +227,7 @@ ${reviewLines}
 
       return NextResponse.json(result);
     } catch (aiError) {
-      console.error("Gemini 리뷰 요약 호출 실패, 로컬 요약으로 전환:", aiError);
+      console.warn("Gemini 응답 지연/과부하로 로컬 분석 엔진으로 전환:", aiError);
       const fallback = buildLocalFallbackSummary(restaurant.name, reviews);
       return NextResponse.json(fallback);
     }
