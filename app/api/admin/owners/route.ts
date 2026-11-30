@@ -1,2 +1,2 @@
 import { NextResponse } from "next/server"; import { prisma } from "../../../../lib/prisma";
-export async function GET(){return NextResponse.json(await prisma.ownerApplication.findMany({include:{user:true},orderBy:{createdAt:"desc"}}))}
+export async function GET(){const rows=await prisma.ownerApplication.findMany({include:{user:true},orderBy:{createdAt:"desc"}});const seen=new Set<string>();const filtered=rows.filter((row)=>{if(row.user.ownerApprovalStatus === "APPROVED" && row.status !== "APPROVED") return false;if(seen.has(row.userId)) return false;seen.add(row.userId);return true;});return NextResponse.json(filtered)}

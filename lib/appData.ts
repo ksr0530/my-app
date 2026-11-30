@@ -10,6 +10,8 @@ export type RestaurantCard = {
   longitude: number | null;
   category: string;
   suitableFor: number[];
+  addressName?: string | null;
+  roadAddress?: string | null;
 };
 
 export type CommunityCard = {
@@ -56,16 +58,16 @@ export function isInTargetRestaurantArea(latitude: number | null, longitude: num
 }
 
 export const demoRestaurants: RestaurantCard[] = [
-  { restaurantId: "restaurant-001", name: "학생식당 오늘한끼", description: "든든하고 저렴한 학교 앞 한식 백반집", avgRating: 4.5, reviewCount: 2, latitude: 37.4889, longitude: 126.7828, category: "한식", suitableFor: [1, 2, 4, 6] },
-  { restaurantId: "restaurant-002", name: "캠퍼스 김밥", description: "혼밥하기 좋은 분식과 김밥 전문점", avgRating: 4.0, reviewCount: 2, latitude: 37.4893, longitude: 126.7838, category: "분식", suitableFor: [1, 2] },
-  { restaurantId: "restaurant-003", name: "골목 즉석떡볶이", description: "매콤한 떡볶이와 튀김을 함께 즐기는 곳", avgRating: 4.3, reviewCount: 2, latitude: 37.4879, longitude: 126.7845, category: "분식", suitableFor: [2, 4, 6] },
-  { restaurantId: "restaurant-004", name: "소담 국수집", description: "잔치국수와 비빔국수가 인기인 작은 식당", avgRating: 4.0, reviewCount: 1, latitude: 37.4876, longitude: 126.7819, category: "한식", suitableFor: [1, 2, 4] },
-  { restaurantId: "restaurant-005", name: "마루 덮밥", description: "빠르게 먹기 좋은 제육·연어 덮밥 전문점", avgRating: 4.5, reviewCount: 2, latitude: 37.4897, longitude: 126.7818, category: "한식", suitableFor: [1, 2] },
-  { restaurantId: "restaurant-006", name: "우리동네 카페", description: "수업 전후 쉬어가기 좋은 조용한 카페", avgRating: 4.0, reviewCount: 1, latitude: 37.4869, longitude: 126.7832, category: "기타", suitableFor: [1, 2, 4] },
-  { restaurantId: "restaurant-007", name: "청춘 치킨", description: "배달메이트와 함께 주문하기 좋은 치킨집", avgRating: 4.3, reviewCount: 2, latitude: 37.4901, longitude: 126.7841, category: "기타", suitableFor: [2, 4, 6] },
-  { restaurantId: "restaurant-008", name: "정든 부대찌개", description: "여럿이 방문하기 좋은 얼큰한 부대찌개", avgRating: 4.0, reviewCount: 1, latitude: 37.4867, longitude: 126.7809, category: "한식", suitableFor: [2, 4, 6] },
-  { restaurantId: "restaurant-009", name: "한입 샐러드", description: "가볍고 건강한 점심을 위한 샐러드 가게", avgRating: 5.0, reviewCount: 1, latitude: 37.4890, longitude: 126.7850, category: "기타", suitableFor: [1, 2] },
-  { restaurantId: "restaurant-010", name: "학생회관 석식당", description: "수업 후 든든하게 먹기 좋은 교내 석식 식당", avgRating: 4.0, reviewCount: 1, latitude: 37.4882, longitude: 126.7854, category: "한식", suitableFor: [1, 2, 4, 6] },
+  { restaurantId: "restaurant-001", name: "학생식당 오늘한끼", description: "음식점 > 한식", avgRating: 4.5, reviewCount: 2, latitude: 37.4889, longitude: 126.7828, category: "한식", suitableFor: [1, 2, 4, 6] },
+  { restaurantId: "restaurant-002", name: "캠퍼스 김밥", description: "음식점 > 분식", avgRating: 4.0, reviewCount: 2, latitude: 37.4893, longitude: 126.7838, category: "분식", suitableFor: [1, 2] },
+  { restaurantId: "restaurant-003", name: "골목 즉석떡볶이", description: "음식점 > 분식", avgRating: 4.3, reviewCount: 2, latitude: 37.4879, longitude: 126.7845, category: "분식", suitableFor: [2, 4, 6] },
+  { restaurantId: "restaurant-004", name: "소담 국수집", description: "음식점 > 한식", avgRating: 4.0, reviewCount: 1, latitude: 37.4876, longitude: 126.7819, category: "한식", suitableFor: [1, 2, 4] },
+  { restaurantId: "restaurant-005", name: "마루 덮밥", description: "음식점 > 한식", avgRating: 4.5, reviewCount: 2, latitude: 37.4897, longitude: 126.7818, category: "한식", suitableFor: [1, 2] },
+  { restaurantId: "restaurant-006", name: "우리동네 카페", description: "음식점 > 기타", avgRating: 4.0, reviewCount: 1, latitude: 37.4869, longitude: 126.7832, category: "기타", suitableFor: [1, 2, 4] },
+  { restaurantId: "restaurant-007", name: "청춘 치킨", description: "음식점 > 패스트푸드", avgRating: 4.3, reviewCount: 2, latitude: 37.4901, longitude: 126.7841, category: "기타", suitableFor: [2, 4, 6] },
+  { restaurantId: "restaurant-008", name: "정든 부대찌개", description: "음식점 > 한식", avgRating: 4.0, reviewCount: 1, latitude: 37.4867, longitude: 126.7809, category: "한식", suitableFor: [2, 4, 6] },
+  { restaurantId: "restaurant-009", name: "한입 샐러드", description: "음식점 > 기타", avgRating: 5.0, reviewCount: 1, latitude: 37.4890, longitude: 126.7850, category: "기타", suitableFor: [1, 2] },
+  { restaurantId: "restaurant-010", name: "학생회관 석식당", description: "음식점 > 한식", avgRating: 4.0, reviewCount: 1, latitude: 37.4882, longitude: 126.7854, category: "한식", suitableFor: [1, 2, 4, 6] },
 ];
 
 export const demoCommunities: CommunityCard[] = [
@@ -101,11 +103,19 @@ function classifyFoodCategory(value: string) {
   return "기타";
 }
 
-function normalizeRestaurant(row: { restaurantId: string; name: string; description: string | null; categoryName?: string | null; avgRating: number | null; latitude: number | null; longitude: number | null; category?: string | null; suitableFor?: string | null; _count?: { reviews: number } }): RestaurantCard {
+function normalizeRestaurantDescription(description: string | null, categoryName?: string | null, category?: string | null) {
+  const source = [category, categoryName, description].filter(Boolean).join(" ");
+  const categoryLabel = category && category !== "기타" ? category : classifyFoodCategory(source);
+  if (categoryLabel !== "기타") return `음식점 > ${categoryLabel}`;
+  const menuType = (categoryName ?? "기타").split(" > ").at(-1)?.trim() || "기타";
+  return `음식점 > ${menuType}`;
+}
+
+function normalizeRestaurant(row: { restaurantId: string; name: string; description: string | null; categoryName?: string | null; avgRating: number | null; latitude: number | null; longitude: number | null; category?: string | null; suitableFor?: string | null; addressName?: string | null; roadAddress?: string | null; _count?: { reviews: number } }): RestaurantCard {
   const fallback = demoRestaurants.find((item) => item.restaurantId === row.restaurantId);
   const categorySource = [row.categoryName, row.name, row.description].filter(Boolean).join(" ");
   const category = row.category && row.category !== "기타" ? row.category : classifyFoodCategory(categorySource) === "기타" ? (row.category ?? fallback?.category ?? "기타") : classifyFoodCategory(categorySource);
-  return { restaurantId: row.restaurantId, name: row.name, description: row.description ?? "학교 주변 인기 맛집", avgRating: row.avgRating ?? fallback?.avgRating ?? 0, reviewCount: row._count?.reviews ?? fallback?.reviewCount ?? 0, latitude: row.latitude ?? fallback?.latitude ?? null, longitude: row.longitude ?? fallback?.longitude ?? null, category, suitableFor: row.suitableFor?.split(",").map(Number).filter(Boolean) ?? fallback?.suitableFor ?? [1, 2, 4] };
+  return { restaurantId: row.restaurantId, name: row.name, description: normalizeRestaurantDescription(row.description, row.categoryName, category), avgRating: row.avgRating ?? fallback?.avgRating ?? 0, reviewCount: row._count?.reviews ?? fallback?.reviewCount ?? 0, latitude: row.latitude ?? fallback?.latitude ?? null, longitude: row.longitude ?? fallback?.longitude ?? null, category, suitableFor: row.suitableFor?.split(",").map(Number).filter(Boolean) ?? fallback?.suitableFor ?? [1, 2, 4], addressName: row.addressName ?? null, roadAddress: row.roadAddress ?? null };
 }
 
 export async function getRestaurants(): Promise<RestaurantCard[]> {
@@ -132,7 +142,7 @@ function normalizeCommunity(row: { postId: string; userId: string; title: string
 
 export async function getCommunities(): Promise<CommunityCard[]> {
   try {
-    const rows = await prisma.community.findMany({ where: { deletedAt: null }, include: { user: true }, orderBy: { postId: "asc" } });
+    const rows = await prisma.community.findMany({ where: { deletedAt: null, postId: { not: { startsWith: "post-report-" } }, reports: { none: {} } }, include: { user: true }, orderBy: { postId: "asc" } });
     if (rows.length) return rows.map(normalizeCommunity);
   } catch { /* fallback */ }
   return demoCommunities;

@@ -1,17 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "../../../../../lib/prisma";
 
-async function ensureOwnerMember(postId: string, ownerId: string) {
-  await prisma.communityMember.upsert({ where: { postId_userId: { postId, userId: ownerId } }, update: {}, create: { postId, userId: ownerId } });
-}
-
 export async function GET(_request: Request, { params }: { params: Promise<{ postId: string }> }) {
   const { postId } = await params;
   const post = await prisma.community.findUnique({ where: { postId } });
   if (!post) return NextResponse.json({ message: "게시글을 찾을 수 없어요." }, { status: 404 });
-  const countBefore = await prisma.communityMember.count({ where: { postId } });
-  if (countBefore === 0) await ensureOwnerMember(postId, post.userId);
-  const members = await prisma.communityMember.findMany({ where: { postId }, include: { user: { select: { id: true, name: true } } }, orderBy: { joinedAt: "asc" } });
+  const members = await prisma.communityMember.findMany({ where: { postId }, include: { user: { select: { id: true } } }, orderBy: { joinedAt: "asc" } });
   return NextResponse.json({ members, currentCount: Math.max(post.currentCount, members.length) });
 }
 
@@ -22,10 +16,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ pos
   const post = await prisma.community.findUnique({ where: { postId } });
   if (!post || post.deletedAt) return NextResponse.json({ message: "게시글을 찾을 수 없어요." }, { status: 404 });
   let membersCount = await prisma.communityMember.count({ where: { postId } });
-  if (membersCount === 0) { await ensureOwnerMember(postId, post.userId); membersCount = 1; }
   const existing = await prisma.communityMember.findUnique({ where: { postId_userId: { postId, userId: body.userId } } });
   const currentCount = Math.max(post.currentCount, membersCount);
   if (existing) return NextResponse.json({ joined: true, currentCount });
+  const otherMembership = await prisma.communityMember.findFirst({ where: { userId: body.userId, postId: { not: postId }, post: { is: { deletedAt: null, isClosed: false } } }, include: { post: { select: { title: true } } } });
+  if (otherMembership) return NextResponse.json({ message: `이미 '${otherMembership.post.title}' 모집에 참여 중이에요. 기존 참여를 취소한 뒤 참여해주세요.` }, { status: 409 });
   if (currentCount >= post.targetCount) return NextResponse.json({ message: "모집 인원이 마감됐어요." }, { status: 409 });
   await prisma.communityMember.create({ data: { postId, userId: body.userId } });
   const nextCount = currentCount + 1;
