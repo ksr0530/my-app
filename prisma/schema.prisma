@@ -23,6 +23,7 @@ enum OwnerApprovalStatus {
 enum ReportTargetType {
   REVIEW
   COMMUNITY
+  COMMENT
 }
 
 enum ReportStatus {
@@ -38,22 +39,27 @@ enum OwnerApplicationStatus {
 }
 
 model User {
-  id                  String              @id @db.VarChar(50)
-  name                String              @db.VarChar(50)
-  email               String              @unique @db.VarChar(100)
-  password            String              @db.VarChar(255)
-  university          String              @db.VarChar(50)
-  isStudentVerified   Boolean?            @default(false)
-  role                UserRole            @default(USER)
-  ownerApprovalStatus OwnerApprovalStatus @default(NONE)
-  createdAt           DateTime            @default(now())
-  updatedAt           DateTime            @updatedAt
-  reviews             Review[]
-  communities         Community[]
-  reports             Report[]
-  ownerApplications   OwnerApplication[]
-  ownedRestaurants    Restaurant[]
-  searchHistories     SearchHistory[]
+  id                   String              @id @db.VarChar(50)
+  name                 String              @db.VarChar(50)
+  email                String              @unique @db.VarChar(100)
+  password             String              @db.VarChar(255)
+  university           String              @db.VarChar(50)
+  isStudentVerified    Boolean?            @default(false)
+  role                 UserRole            @default(USER)
+  ownerApprovalStatus  OwnerApprovalStatus @default(NONE)
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  reviews              Review[]
+  communities          Community[]
+  reports              Report[]
+  ownerApplications    OwnerApplication[]
+  ownedRestaurants     Restaurant[]
+  searchHistories      SearchHistory[]
+  comments             CommunityComment[]
+  communityMemberships CommunityMember[]
+  adminConversations   AdminConversation[] @relation("AdminConversations")
+  ownerConversations   AdminConversation[] @relation("OwnerConversations")
+  sentMessages         SupportMessage[]    @relation("MessageSender")
 }
 
 model Restaurant {
@@ -114,40 +120,70 @@ model ReviewPhoto {
 }
 
 model Community {
-  postId       String    @id @db.VarChar(50)
-  userId       String    @db.VarChar(50)
-  title        String    @db.VarChar(255)
-  content      String?   @db.Text
-  category     String?   @db.VarChar(20)
+  postId       String             @id @db.VarChar(50)
+  userId       String             @db.VarChar(50)
+  title        String             @db.VarChar(255)
+  content      String?            @db.Text
+  category     String?            @db.VarChar(20)
   targetCount  Int
-  currentCount Int       @default(1)
-  isClosed     Boolean   @default(false)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  currentCount Int                @default(1)
+  isClosed     Boolean            @default(false)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
   deletedAt    DateTime?
-  user         User      @relation(fields: [userId], references: [id])
+  user         User               @relation(fields: [userId], references: [id])
   reports      Report[]
+  comments     CommunityComment[]
+  members      CommunityMember[]
 
   @@index([userId, deletedAt])
 }
 
 model Report {
-  reportId    String           @id @db.VarChar(50)
-  reporterId  String           @db.VarChar(50)
+  reportId    String            @id @db.VarChar(50)
+  reporterId  String            @db.VarChar(50)
   targetType  ReportTargetType
-  reviewId    String?          @db.VarChar(50)
-  postId      String?          @db.VarChar(50)
-  reason      String           @db.VarChar(100)
-  detail      String?          @db.Text
-  status      ReportStatus     @default(PENDING)
-  action      String?          @db.VarChar(50)
+  reviewId    String?           @db.VarChar(50)
+  postId      String?           @db.VarChar(50)
+  commentId   String?           @db.VarChar(50)
+  reason      String            @db.VarChar(100)
+  detail      String?           @db.Text
+  status      ReportStatus      @default(PENDING)
+  action      String?           @db.VarChar(50)
   processedAt DateTime?
-  createdAt   DateTime         @default(now())
-  reporter    User             @relation(fields: [reporterId], references: [id])
-  review      Review?          @relation(fields: [reviewId], references: [reviewId])
-  post        Community?       @relation(fields: [postId], references: [postId])
+  createdAt   DateTime          @default(now())
+  reporter    User              @relation(fields: [reporterId], references: [id])
+  review      Review?           @relation(fields: [reviewId], references: [reviewId])
+  post        Community?        @relation(fields: [postId], references: [postId])
+  comment     CommunityComment? @relation(fields: [commentId], references: [commentId])
 
   @@index([targetType, status, createdAt])
+}
+
+model CommunityComment {
+  commentId String    @id @default(cuid()) @db.VarChar(50)
+  postId    String    @db.VarChar(50)
+  userId    String    @db.VarChar(50)
+  content   String    @db.Text
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  post      Community @relation(fields: [postId], references: [postId], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id])
+  reports   Report[]
+
+  @@index([postId, createdAt])
+}
+
+model CommunityMember {
+  membershipId String    @id @default(cuid()) @db.VarChar(50)
+  postId       String    @db.VarChar(50)
+  userId       String    @db.VarChar(50)
+  joinedAt     DateTime  @default(now())
+  post         Community @relation(fields: [postId], references: [postId], onDelete: Cascade)
+  user         User      @relation(fields: [userId], references: [id])
+
+  @@unique([postId, userId])
+  @@index([postId, joinedAt])
 }
 
 model OwnerApplication {
@@ -186,4 +222,30 @@ model SearchHistory {
 
   @@index([userId, createdAt])
   @@index([query])
+}
+
+model AdminConversation {
+  conversationId String           @id @default(cuid()) @db.VarChar(50)
+  adminId        String           @db.VarChar(50)
+  ownerId        String           @unique @db.VarChar(50)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  admin          User             @relation("AdminConversations", fields: [adminId], references: [id])
+  owner          User             @relation("OwnerConversations", fields: [ownerId], references: [id])
+  messages       SupportMessage[]
+
+  @@index([adminId, updatedAt])
+}
+
+model SupportMessage {
+  messageId      String            @id @default(cuid()) @db.VarChar(50)
+  conversationId String            @db.VarChar(50)
+  senderId       String            @db.VarChar(50)
+  content        String            @db.Text
+  createdAt      DateTime          @default(now())
+  readAt         DateTime?
+  conversation   AdminConversation @relation(fields: [conversationId], references: [conversationId], onDelete: Cascade)
+  sender         User              @relation("MessageSender", fields: [senderId], references: [id])
+
+  @@index([conversationId, createdAt])
 }

@@ -164,7 +164,10 @@ export async function GET(request: Request) {
   try {
     const [restaurants, histories] = await Promise.all([
       prisma.restaurant.findMany({
-        include: { _count: { select: { reviews: true } }, menus: true },
+        include: {
+          _count: { select: { reviews: { where: { deletedAt: null } } } },
+          menus: true,
+        },
         orderBy: [{ avgRating: "desc" }, { name: "asc" }],
         take: 30,
       }),

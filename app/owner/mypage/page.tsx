@@ -32,8 +32,6 @@ export default function OwnerMyPage() {
       </div>
       <div className="mypage-menu owner-menu">
         <Link href={statusHref}>가입 승인 결과 <span>›</span><small>가입 요청 상태를 확인해요</small></Link>
-        <button type="button" disabled>식당 정보 관리 <span>›</span><small>다음 단계에서 식당 정보와 사진을 수정해요</small></button>
-        <button type="button" disabled>고객센터 <span>›</span><small>다음 단계에서 관리자에게 문의해요</small></button>
         <button onClick={logout}>로그아웃 <span>›</span><small>현재 계정에서 로그아웃해요</small></button>
       </div>
     </section>
