@@ -10,23 +10,24 @@ type SummaryResponse = {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Gemini API 호출 (재시도 + 모델 폴백 포함)
+// Gemini API 호출 (8초 타임아웃 + 빠른 모델 폴백)
 async function callGeminiWithFallback(prompt: string, apiKey: string): Promise<string> {
   const configuredModel = process.env.GEMINI_MODEL?.trim();
-  const primaryModel = !configuredModel || configuredModel === "gemini-2.5-flash" ? "gemini-3.8-flash" : configuredModel;
-  // 1순위: .env 설정 모델 -> 2순위: gemini-2.5-flash -> 3순위: gemini-2.0-flash
-  const candidateModels = Array.from(
-    new Set([primaryModel, "gemini-3.8-flash", "gemini-2.0-flash"])
+  const primaryModel = configuredModel || "gemini-3.8-flash";
+const candidateModels = Array.from(
+    new Set([primaryModel, "gemini-3.8-flash"])
   );
 
-  let lastError = "";
+  const errors: string[] = [];
 
   for (const model of candidateModels) {
-    // 각 모델당 최대 2회 시도 (503/429 일시적 혼잡 대응)
     for (let attempt = 1; attempt <= 2; attempt++) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+
       try {
         const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${apiKey}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -37,50 +38,63 @@ async function callGeminiWithFallback(prompt: string, apiKey: string): Promise<s
                 responseMimeType: "application/json",
               },
             }),
+            cache: "no-store",
+            signal: controller.signal,
           }
         );
 
+        clearTimeout(timeout);
         const data = await res.json().catch(() => ({}));
 
         if (res.ok) {
-          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          const text = data?.candidates?.[0]?.content?.parts
+            ?.map((part: { text?: string }) => part.text ?? "")
+            .join("")
+            .trim();
           if (text) return text;
         }
 
         const errMsg = data?.error?.message || `HTTP ${res.status}`;
-        lastError = `[${model}] ${errMsg}`;
+        errors.push(`[${model}] ${res.status}: ${errMsg}`);
 
-        // 503(과부하) 또는 429(요청 한도)면 잠시 대기 후 재시도 or 다음 모델로 전환
-        if (res.status === 503 || res.status === 429) {
-          await sleep(700 * attempt);
+        // 503 일시 과부하일 때만 0.7초 대기 후 1회 재시도
+        if (res.status === 503 && attempt === 1) {
+          await sleep(700);
           continue;
         }
 
-        // 404(존재하지 않는 모델명) 등 다른 에러면 바로 다음 후보 모델로 이동
+        // 429(할당량 초과), 404 등은 바로 다음 후보 모델로 이동
         break;
       } catch (err) {
-        lastError = err instanceof Error ? err.message : "네트워크 오류";
-        await sleep(500);
+        clearTimeout(timeout);
+        const msg =
+          err instanceof Error && err.name === "AbortError"
+            ? "8초 타임아웃"
+            : err instanceof Error
+              ? err.message
+              : "네트워크 오류";
+        errors.push(`[${model}] ${msg}`);
+        break;
       }
     }
   }
 
-  throw new Error(lastError || "AI 서버 응답 지연");
+  throw new Error(errors.join(" | ") || "AI 서버 응답 지연");
 }
 
-// 모든 Gemini 모델이 일시 장애일 때 동작하는 로컬 비상 요약기
+// 모든 Gemini 모델이 일시 장애/할당량 초과일 때 동작하는 로컬 비상 요약기
 function buildLocalFallbackSummary(
   restaurantName: string,
   reviews: Array<{ content: string; rating: number }>
 ): SummaryResponse {
   const keywordCandidates = [
-    "가성비", "혼밥", "친절", "양많음", "맛집", "깔끔", "빠름",
-    "떡볶이", "김밥", "덮밥", "치킨", "국물", "매콤", "든든", "분위기", "재방문"
+    "가성비", "혼밥", "친절", "양", "맛집", "깔끔", "빠르", "포장",
+    "떡볶이", "김밥", "덮밥", "치킨", "국물", "매콤", "든든", "분위기", "배달", "키오스크"
   ];
 
   const counts = keywordCandidates
     .map((kw) => ({
-      keyword: kw,
+      keyword: kw === "빠르" ? "빠른주문" : kw === "양" ? "푸짐한양" : kw,
       count: reviews.filter((r) => r.content.includes(kw)).length,
     }))
     .filter((item) => item.count > 0)
@@ -94,9 +108,13 @@ function buildLocalFallbackSummary(
   const avg =
     reviews.reduce((acc, cur) => acc + cur.rating, 0) / Math.max(reviews.length, 1);
 
+  const topReview = reviews[0]?.content?.trim();
+
   return {
     keywords: counts,
-    mostMentioned: `${restaurantName}의 맛과 식사 만족도에 대한 긍정적인 평가가 가장 많아요.`,
+    mostMentioned: topReview
+      ? `"${topReview.length > 45 ? `${topReview.slice(0, 45)}...` : topReview}" 등 맛과 만족도에 대한 의견이 많아요.`
+      : `${restaurantName}의 맛과 식사 만족도에 대한 긍정적인 평가가 가장 많아요.`,
     summary: `총 ${reviews.length}개의 재학생 리뷰 기준 평균 ${avg.toFixed(1)}점을 기록한 식당이에요. 전반적으로 음식 맛과 양에 대한 만족도가 높고, 학생들이 편하게 방문하기 좋다는 의견이 많습니다.`,
     reviewCount: reviews.length,
   };
@@ -148,7 +166,7 @@ export async function GET(request: Request) {
     const apiKey = process.env.GEMINI_API_KEY?.trim();
     if (!apiKey) {
       return NextResponse.json(
-        { message: ".env 파일에 GEMINI_API_KEY가 설정되지 않았습니다." },
+        { message: ".env.local 파일에 GEMINI_API_KEY가 설정되지 않았습니다." },
         { status: 500 }
       );
     }
@@ -183,7 +201,7 @@ ${reviewLines}
 
     try {
       const rawText = await callGeminiWithFallback(prompt, apiKey);
-      const cleaned = rawText.replace(/```json|```/g, "").trim();
+      const cleaned = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
       const parsed = JSON.parse(cleaned);
 
       const result: SummaryResponse = {
@@ -204,8 +222,7 @@ ${reviewLines}
 
       return NextResponse.json(result);
     } catch (aiError) {
-      console.error("Gemini API 503/호출 실패, 로컬 요약으로 전환:", aiError);
-      // AI 서버가 503 과부하일 때도 사용자 화면이 깨지지 않도록 즉시 요약 반환
+      console.error("Gemini 리뷰 요약 호출 실패, 로컬 요약으로 전환:", aiError);
       const fallback = buildLocalFallbackSummary(restaurant.name, reviews);
       return NextResponse.json(fallback);
     }

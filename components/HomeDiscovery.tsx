@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUserStore } from "../store/userStore";
 
@@ -19,15 +19,24 @@ export default function HomeDiscovery() {
   const [showAllRecent, setShowAllRecent] = useState(false);
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
   const [recommendationSource, setRecommendationSource] = useState("fallback");
-
-  const loadRecommendations = useCallback(() => {
-    fetch(`/api/recommendations${userId ? `?userId=${encodeURIComponent(userId)}` : ""}`, { cache: "no-store" })
+  const [recommendationLoading, setRecommendationLoading] = useState(false);
+  const recommendationRequestInFlight = useRef(false);
+  const loadRecommendations = useCallback((useAi = false) => {
+    if (recommendationRequestInFlight.current) return;
+    recommendationRequestInFlight.current = true;
+    setRecommendationLoading(useAi);
+    const mode = useAi ? "1" : "0";
+    fetch(`/api/recommendations?ai=${mode}${userId ? `&userId=${encodeURIComponent(userId)}` : ""}`, { cache: "no-store" })
       .then((response) => response.json())
       .then((data) => { setRecommendations(data.recommendations ?? []); setRecommendationSource(data.source ?? "fallback"); })
-      .catch(() => setRecommendations([]));
+      .catch(() => setRecommendations([]))
+      .finally(() => {
+        recommendationRequestInFlight.current = false;
+        setRecommendationLoading(false);
+      });
   }, [userId]);
-
-  useEffect(() => { loadRecommendations(); }, [loadRecommendations]);
+  // 홈 진입 시에는 Gemini를 호출하지 않고 DB 기반 4개 패널만 표시합니다.
+  useEffect(() => { loadRecommendations(false); }, [loadRecommendations]);
   useEffect(() => {
     try {
       const saved = JSON.parse(window.localStorage.getItem("jjeopjjeop-recent-searches") ?? "[]");
@@ -53,7 +62,7 @@ export default function HomeDiscovery() {
     window.localStorage.setItem("jjeopjjeop-recent-searches", JSON.stringify(nextRecent));
     if (userId) {
       await fetch("/api/search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId, query: value }) });
-      loadRecommendations();
+      loadRecommendations(false);
     }
     setSuggestions([]);
     setRelatedKeywords([]);
@@ -77,11 +86,14 @@ export default function HomeDiscovery() {
     </div>
     <section className="home-section restaurant-section">
       <div className="home-section-heading"><h2 className="section-title">오늘 밥은 이거 어때요?</h2><span className="recommendation-label">{recommendationSource === "gemini" ? "Gemini AI" : "AI 맞춤"}</span></div>
-      <div className="recommendation-grid">
-        {recommendations.slice(0, 4).map((item, index) => <Link href={`/restaurant/${item.restaurantId}`} className="recommendation-tile" key={item.restaurantId}>
-          <div className="recommendation-image" style={{ backgroundColor: foodColors[index % foodColors.length], ...(item.imageUrl ? { backgroundImage: `url(${item.imageUrl})` } : {}) }}><span>{item.imageUrl ? "" : foodIcons[index % foodIcons.length]}</span></div>
-          <div className="recommendation-tile-body"><strong>{item.name}</strong><p>★ {item.avgRating.toFixed(1)} ({item.reviewCount})</p><small>{item.reason}</small></div>
-        </Link>)}
+      <div className="recommendation-grid-wrap">
+        <div className="recommendation-grid">
+          {recommendations.slice(0, 4).map((item, index) => <Link href={`/restaurant/${item.restaurantId}`} className="recommendation-tile" key={item.restaurantId}>
+            <div className="recommendation-image" style={{ backgroundColor: foodColors[index % foodColors.length], ...(item.imageUrl ? { backgroundImage: `url(${item.imageUrl})` } : {}) }}><span>{item.imageUrl ? "" : foodIcons[index % foodIcons.length]}</span></div>
+            <div className="recommendation-tile-body"><strong>{item.name}</strong><p>★ {item.avgRating.toFixed(1)} ({item.reviewCount})</p><small>{item.reason}</small></div>
+          </Link>)}
+        </div>
+        {recommendations.length > 0 && <button type="button" className="recommendation-ai-button" onClick={() => loadRecommendations(true)} disabled={recommendationLoading}>{recommendationLoading ? "AI 추천 중..." : recommendationSource === "gemini" ? "다시 AI 추천받기" : "AI 메뉴 추천받기"}</button>}
       </div>
       {recommendations.length === 0 && <p className="recommendation-empty">식당 데이터를 동기화하면 AI 추천이 표시돼요.</p>}
     </section>
