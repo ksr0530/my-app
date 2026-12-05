@@ -9,9 +9,10 @@ type Report = {
   detail?: string | null;
   status: string;
   createdAt: string;
-  review?: { content: string; restaurant: { name: string } };
-  post?: { title: string; content?: string | null };
-  comment?: { content: string };
+  reporter?: { id: string };
+  review?: { content: string; restaurant: { name: string }; user: { id: string } };
+  post?: { title: string; content?: string | null; user: { id: string } };
+  comment?: { content: string; user: { id: string } };
 };
 
 const processOptions = [
@@ -67,6 +68,7 @@ export default function AdminReports() {
               <span className="admin-badge">{item.targetType === "REVIEW" ? "리뷰" : item.targetType === "COMMENT" ? "댓글" : "게시글"}</span>
               <strong>{item.reason === "기타" && item.detail ? `기타 (${item.detail})` : item.reason}</strong>
               <p>{item.review?.content ?? item.comment?.content ?? item.post?.content ?? "신고 대상 원문 없음"}</p>
+              <small>신고자 @{item.reporter?.id ?? "확인 불가"} · 신고 대상자 @{item.review?.user.id ?? item.comment?.user.id ?? item.post?.user.id ?? "확인 불가"}</small>
               <small>{new Date(item.createdAt).toLocaleDateString()} · {item.status === "RESOLVED" ? "처리완료" : "처리 대기"}</small>
             </div>
             <button onClick={() => openProcessModal(item)}>{item.status === "RESOLVED" ? "처리완료" : "신고 처리"}</button>

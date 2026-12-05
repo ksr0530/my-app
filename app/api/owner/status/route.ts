@@ -12,7 +12,7 @@ export async function GET(request: Request) {
 
   try {
     const application = await prisma.ownerApplication.findFirst({
-      where: { user: { name, email } },
+      where: { user: { email } },
       include: { user: { select: { name: true, email: true } } },
       orderBy: { createdAt: "desc" },
     });

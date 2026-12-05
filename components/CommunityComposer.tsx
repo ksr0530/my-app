@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useUserStore } from "../store/userStore";
 import StudentVerificationModal from "./StudentVerificationModal";
 
-const categories = ["분식", "한식", "일식", "중식", "디저트", "기타"];
+const categories = ["분식", "한식", "일식", "중식", "패스트푸드", "기타"];
 
 export default function CommunityComposer() {
   const router = useRouter();

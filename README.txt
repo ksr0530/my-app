@@ -1,16 +1,19 @@
-[중요] 이 폴더의 내용물을 프로젝트 루트에 덮어쓰세요.
+관리자 신고·가입신청·커뮤니티 수정 파일
 
-기타 입력창:
-- components/ActionModals.tsx
-- 기타를 선택하면 textarea가 나타납니다.
-- 기타 상세 사유만 Report.detail에 저장됩니다.
+포함:
+- 신고 카드에 신고자/신고 대상자 아이디 표시
+- 사장 가입승인 화면에 신청 삭제 버튼 추가
+- 커뮤니티 카테고리: 디저트 제거, 패스트푸드 추가
+- 기존 디저트 게시글을 기타로 옮기고 특정 게시글을 숨기는 정리 스크립트
 
-기존 DB의 신고용 예시 리뷰/신고 데이터 갱신:
-- DB 초기화 없이 아래 명령만 실행하세요.
-  node scripts/update-report-demo.js
+기존 테스트 가입 신청 삭제:
+관리자 가입승인 화면에서 해당 신청의 삭제 버튼을 누르세요.
 
-주의:
-- npm run db:seed는 실행하지 않아도 됩니다.
-- 반드시 덮어쓰기 후 개발 서버를 재시작하세요.
-  taskkill /F /IM node.exe
-  npm run dev
+잘못 올라온 홍보글 숨기기:
+게시글 URL의 ID를 확인한 뒤 프로젝트 루트에서 실행하세요.
+node scripts/cleanup-demo-data.js - post-006
+
+예시 테스트 가입 신청과 홍보글을 함께 정리:
+node scripts/cleanup-demo-data.js owner-application-pending post-006
+
+이 스크립트는 DB 초기화나 전체 seed를 실행하지 않습니다.
