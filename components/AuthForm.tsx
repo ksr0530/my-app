@@ -29,6 +29,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [ownerComplete, setOwnerComplete] = useState(false);
+  const [ownerPending, setOwnerPending] = useState<{ name: string; email: string } | null>(null);
 
   async function checkId() {
     if (!form.id.trim()) { setIdMessage("아이디를 입력해주세요."); return; }
@@ -62,7 +63,14 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
     const response = await fetch(`/api/auth/${mode}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     const data = await response.json();
     setLoading(false);
-    if (!response.ok) { setMessage(data.message ?? "요청에 실패했습니다."); return; }
+    if (!response.ok) {
+      if (mode === "login" && data.code === "OWNER_APPROVAL_PENDING") {
+        setOwnerPending({ name: data.user?.name ?? "", email: data.user?.email ?? form.id });
+        return;
+      }
+      setMessage(data.message ?? "요청에 실패했습니다.");
+      return;
+    }
 
     if (mode === "signup" && form.accountType === "OWNER") {
       setOwnerComplete(true);
@@ -105,6 +113,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
         <p className="auth-switch">{mode === "login" ? "아직 회원이 아니신가요?" : "이미 회원이신가요?"} <Link href={mode === "login" ? "/signup" : "/login"}>{mode === "login" ? "회원가입" : "로그인"}</Link></p>
       </div>
       {ownerComplete && <div className="owner-complete-backdrop"><div className="owner-complete-modal"><div className="verification-icon verified">✓</div><h2>가입 요청이 완료되었습니다!</h2><p>관리자 검토 후 3일 이내에 가입 승인 결과를 안내해드릴게요.</p><div className="confirm-actions"><button type="button" onClick={() => router.push("/login")}>로그인 화면으로 돌아가기</button><button type="button" onClick={() => router.push(`/owner/status?name=${encodeURIComponent(form.name)}&email=${encodeURIComponent(form.email)}`)}>승인 결과 조회하기</button></div></div></div>}
+      {ownerPending && <div className="owner-login-pending-backdrop"><div className="owner-login-pending-modal"><div className="verification-icon">!</div><h2>아직 승인요청이 수락되지 않았습니다.</h2><p>사장님 계정 승인 전에는 로그인할 수 없습니다. 승인 결과를 확인하거나 로그인 화면으로 돌아가주세요.</p><div className="confirm-actions"><button type="button" onClick={() => setOwnerPending(null)}>로그인 화면으로 돌아가기</button><button type="button" onClick={() => router.push(`/owner/status?name=${encodeURIComponent(ownerPending.name)}&email=${encodeURIComponent(ownerPending.email)}`)}>승인요청 조회하기</button></div></div></div>}
     </section>
   );
 }
