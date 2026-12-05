@@ -9,8 +9,8 @@
     "lint": "eslint",
     "db:seed": "prisma db seed",
     "reset": "npx prisma db push --force-reset && npm run db:seed && npm run dev",
-    "db:sync-kakao": "node scripts/sync-kakao.js" , 
-    "db:seed:kakao-reviews" : "node scripts/seed-kakao-reviews.js"
+    "db:sync-kakao": "node scripts/sync-kakao.js",
+    "db:seed:kakao-reviews": "node scripts/seed-kakao-reviews.js"
   },
   "prisma": {
     "seed": "node prisma/seed.js"
@@ -32,5 +32,10 @@
     "prisma": "^5.22.0",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "allowScripts": {
+    "@prisma/client@5.22.0": true,
+    "@prisma/engines@5.22.0": true,
+    "prisma@5.22.0": true
   }
 }
