@@ -64,7 +64,7 @@ export const demoRestaurants: RestaurantCard[] = [
   { restaurantId: "restaurant-004", name: "소담 국수집", description: "음식점 > 한식", avgRating: 4.0, reviewCount: 1, latitude: 37.4876, longitude: 126.7819, category: "한식", suitableFor: [1, 2, 4] },
   { restaurantId: "restaurant-005", name: "마루 덮밥", description: "음식점 > 한식", avgRating: 4.5, reviewCount: 2, latitude: 37.4897, longitude: 126.7818, category: "한식", suitableFor: [1, 2] },
   { restaurantId: "restaurant-006", name: "우리동네 카페", description: "음식점 > 기타", avgRating: 4.0, reviewCount: 1, latitude: 37.4869, longitude: 126.7832, category: "기타", suitableFor: [1, 2, 4] },
-  { restaurantId: "restaurant-007", name: "청춘 치킨", description: "음식점 > 패스트푸드", avgRating: 4.3, reviewCount: 2, latitude: 37.4901, longitude: 126.7841, category: "기타", suitableFor: [2, 4, 6] },
+  { restaurantId: "restaurant-007", name: "청춘 치킨", description: "음식점 > 패스트푸드", avgRating: 4.3, reviewCount: 2, latitude: 37.4901, longitude: 126.7841, category: "패스트푸드", suitableFor: [2, 4, 6] },
   { restaurantId: "restaurant-008", name: "정든 부대찌개", description: "음식점 > 한식", avgRating: 4.0, reviewCount: 1, latitude: 37.4867, longitude: 126.7809, category: "한식", suitableFor: [2, 4, 6] },
   { restaurantId: "restaurant-009", name: "한입 샐러드", description: "음식점 > 기타", avgRating: 5.0, reviewCount: 1, latitude: 37.4890, longitude: 126.7850, category: "기타", suitableFor: [1, 2] },
   { restaurantId: "restaurant-010", name: "학생회관 석식당", description: "음식점 > 한식", avgRating: 4.0, reviewCount: 1, latitude: 37.4882, longitude: 126.7854, category: "한식", suitableFor: [1, 2, 4, 6] },
@@ -114,7 +114,9 @@ function normalizeRestaurantDescription(description: string | null, categoryName
 function normalizeRestaurant(row: { restaurantId: string; name: string; description: string | null; categoryName?: string | null; avgRating: number | null; latitude: number | null; longitude: number | null; category?: string | null; suitableFor?: string | null; addressName?: string | null; roadAddress?: string | null; _count?: { reviews: number } }): RestaurantCard {
   const fallback = demoRestaurants.find((item) => item.restaurantId === row.restaurantId);
   const categorySource = [row.categoryName, row.name, row.description].filter(Boolean).join(" ");
-  const category = row.category && row.category !== "기타" ? row.category : classifyFoodCategory(categorySource) === "기타" ? (row.category ?? fallback?.category ?? "기타") : classifyFoodCategory(categorySource);
+  const detectedCategory = classifyFoodCategory(categorySource);
+  const storedCategory = row.category === "양식" ? "기타" : row.category;
+  const category = detectedCategory !== "기타" ? detectedCategory : storedCategory && storedCategory !== "기타" ? storedCategory : fallback?.category ?? "기타";
   return { restaurantId: row.restaurantId, name: row.name, description: normalizeRestaurantDescription(row.description, row.categoryName, category), avgRating: row.avgRating ?? fallback?.avgRating ?? 0, reviewCount: row._count?.reviews ?? fallback?.reviewCount ?? 0, latitude: row.latitude ?? fallback?.latitude ?? null, longitude: row.longitude ?? fallback?.longitude ?? null, category, suitableFor: row.suitableFor?.split(",").map(Number).filter(Boolean) ?? fallback?.suitableFor ?? [1, 2, 4], addressName: row.addressName ?? null, roadAddress: row.roadAddress ?? null };
 }
 

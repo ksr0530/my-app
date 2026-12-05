@@ -10,6 +10,7 @@ function foodCategory(categoryName: string) {
   if (categoryName.includes("일식") || categoryName.includes("일본")) return "일식";
   if (categoryName.includes("중식") || categoryName.includes("중국")) return "중식";
   if (categoryName.includes("치킨") || categoryName.includes("닭") || categoryName.includes("피자") || categoryName.includes("패스트푸드") || categoryName.includes("햄버거") || categoryName.includes("버거")) return "패스트푸드";
+  if (categoryName.includes("양식")) return "기타";
   return "기타";
 }
 function restaurantIntro(categoryName: string) { return `음식점 > ${categoryName.split(" > ").at(-1)?.trim() || "기타"}`; }

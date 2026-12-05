@@ -77,7 +77,7 @@ const restaurantMeta = {
   "restaurant-004": { category: "한식", suitableFor: "1,2,4" },
   "restaurant-005": { category: "한식", suitableFor: "1,2" },
   "restaurant-006": { category: "기타", suitableFor: "1,2,4" },
-  "restaurant-007": { category: "기타", suitableFor: "2,4,6" },
+  "restaurant-007": { category: "패스트푸드", suitableFor: "2,4,6" },
   "restaurant-008": { category: "한식", suitableFor: "2,4,6" },
   "restaurant-009": { category: "기타", suitableFor: "1,2" },
   "restaurant-010": { category: "한식", suitableFor: "1,2,4,6" },
@@ -97,18 +97,18 @@ const reviews = [
   ["review-013", "user-minjun", "restaurant-010", "수업 끝나고 먹기 좋은 든든한 석식 메뉴예요.", 4, "2026-10-12"],
   ["review-014", "user-junho", "restaurant-003", "친구들과 나눠 먹기 좋은 메뉴예요.", 4, "2026-10-13"],
   ["review-015", "user-sarang", "restaurant-007", "배달메이트를 구해서 배달비를 아꼈어요.", 4, "2026-10-13"],
-  ["review-report-false", "user-minjun", "restaurant-002", "직접 먹어보지는 않았지만 이 가게 음식은 전부 상한 재료를 쓴다고 들었습니다.", 1, "2026-10-14"],
-  ["review-report-duplicate", "user-seoyeon", "restaurant-005", "별점만 남기고 내용은 비워 둔 리뷰를 짧은 시간에 여러 번 올렸습니다.", 1, "2026-10-15"],
+  ["review-report-false", "user-minjun", "restaurant-002", "방문했는데 음식에서 이물질이 나왔어요.", 1, "2026-10-14"],
+  ["review-report-duplicate", "user-seoyeon", "restaurant-005", "최고예요. 최고예요. 최고예요.", 1, "2026-10-15"],
 ];
 
 const reportExamples = [
-  { reportId: "report-demo-review-false", reporterId: "user-sarang", targetType: "REVIEW", reviewId: "review-report-false", reason: "허위 리뷰", detail: "직접 방문하지 않았다고 밝히면서 확인되지 않은 사실을 단정한 리뷰입니다.", status: "PENDING" },
-  { reportId: "report-demo-review-duplicate", reporterId: "user-hyemin", targetType: "REVIEW", reviewId: "review-report-duplicate", reason: "도배 리뷰", detail: "내용 없이 별점만 반복해서 등록한 도배성 리뷰입니다.", status: "PENDING" },
-  { reportId: "report-demo-comment", reporterId: "user-seoyeon", targetType: "COMMENT", commentId: "comment-report-demo", reason: "욕설·비방", detail: "다른 이용자를 향해 비속어와 모욕적인 표현을 사용한 댓글입니다.", status: "PENDING" },
-  { reportId: "report-demo-done", reporterId: "user-hyemin", targetType: "COMMUNITY", postId: "post-report-abuse", reason: "욕설·비방", detail: "게시글의 모욕적 표현 신고를 처리한 완료 사례입니다.", status: "RESOLVED", action: "주의 안내만 전송", processedAt: new Date("2026-10-25") },
-  { reportId: "report-demo-spam-post", reporterId: "demo-user", targetType: "COMMUNITY", postId: "post-report-spam", reason: "광고·홍보성 글", detail: "반복적인 구매 유도와 외부 판매 링크가 포함된 게시글입니다.", status: "PENDING" },
-  { reportId: "report-demo-abuse-post", reporterId: "user-sarang", targetType: "COMMUNITY", postId: "post-report-personal", reason: "욕설·비방", detail: "특정 이용자를 지목해 비난하고 모욕하는 표현이 포함된 게시글입니다.", status: "PENDING" },
-  { reportId: "report-demo-false-post", reporterId: "user-hyemin", targetType: "COMMUNITY", postId: "post-report-false", reason: "허위 정보", detail: "확인되지 않은 식당 폐업 사실을 단정적으로 퍼뜨린 게시글입니다.", status: "PENDING" },
+  { reportId: "report-demo-review-false", reporterId: "user-sarang", targetType: "REVIEW", reviewId: "review-report-false", reason: "허위 정보", detail: null, status: "PENDING" },
+  { reportId: "report-demo-review-duplicate", reporterId: "user-hyemin", targetType: "REVIEW", reviewId: "review-report-duplicate", reason: "기타", detail: "같은 내용이 반복되어 보여요.", status: "PENDING" },
+  { reportId: "report-demo-comment", reporterId: "user-seoyeon", targetType: "COMMENT", commentId: "comment-report-demo", reason: "욕설·비방", detail: null, status: "PENDING" },
+  { reportId: "report-demo-done", reporterId: "user-hyemin", targetType: "COMMUNITY", postId: "post-report-abuse", reason: "욕설·비방", detail: null, status: "RESOLVED", action: "주의 안내만 전송", processedAt: new Date("2026-10-25") },
+  { reportId: "report-demo-spam-post", reporterId: "demo-user", targetType: "COMMUNITY", postId: "post-report-spam", reason: "광고·홍보성 글", detail: null, status: "PENDING" },
+  { reportId: "report-demo-abuse-post", reporterId: "user-sarang", targetType: "COMMUNITY", postId: "post-report-personal", reason: "욕설·비방", detail: null, status: "PENDING" },
+  { reportId: "report-demo-false-post", reporterId: "user-hyemin", targetType: "COMMUNITY", postId: "post-report-false", reason: "허위 정보", detail: null, status: "PENDING" },
 ];
 const ownerApplications = [
   { applicationId: "owner-application-pending", userId: "owner-pending", restaurantName: "캠퍼스 김밥", businessNumber: "123-45-67890", reason: "식당 사장님 가입 승인 요청", status: "PENDING" },
@@ -121,9 +121,9 @@ const communities = [
   ["post-003", "user-minjun", "오늘 저녁 정든 부대찌개 드실 분", 5, 3, false],
   ["post-004", "user-seoyeon", "최소주문금액 맞춰서 같이 주문해요", 4, 4, true],
   ["post-005", "user-junho", "오늘 저녁 학생회관 석식 같이 먹을 사람", 4, 2, false],
-  ["post-006", "user-seoyeon", "[홍보] 부천역 배달 할인코드 공동구매", 4, 1, false, "외부 오픈채팅방 https://open.kakao.com/o/example 로 들어오면 특정 업체 배달 5,000원 할인코드를 드립니다. 선착순 홍보 이벤트예요."],
+  ["post-006", "user-seoyeon", "[홍보] 부천역 배달 할인코드 공동구매", 4, 1, false, "부천역 근처에서 배달 주문하실 분을 찾습니다. 세 명이 모이면 배달비를 아낄 수 있고, 주문 시 할인코드도 함께 나눠드려요."],
   ["post-report-abuse", "user-minjun", "정든 부대찌개 모집 글", 4, 1, false, "참여하지 않을 거면 댓글 달지 마세요. 쓸데없이 참견하는 사람은 진짜 꺼져."],
-  ["post-report-spam", "user-seoyeon", "이번 주말 특별 할인 공동구매", 4, 1, false, "지금 주문하면 무조건 이득입니다. 아래 외부 판매 링크에서 결제하고 친구 세 명에게도 이 글을 공유해주세요. https://example.com/promo"],
+  ["post-report-spam", "user-seoyeon", "이번 주말 특별 할인 공동구매", 4, 1, false, "이번 주말 부천역 근처에서 배달을 함께 주문할 분을 모집합니다. 인원이 모이면 배달비와 할인 혜택을 나눌 수 있어요."],
   ["post-report-personal", "user-minjun", "배달메이트 구합니다", 4, 1, false, "김사랑님은 여기서 계속 민폐만 끼치네요. 아무것도 모르면서 나서지 말고 이 커뮤니티에서 나가세요."],
   ["post-report-false", "user-junho", "학생식당 오늘한끼 폐업했대요", 4, 1, false, "학생식당 오늘한끼가 이번 달에 폐업한다는 이야기를 들었습니다. 확인되지 않은 내용이지만 주변에도 꼭 알려주세요."],
 ];
