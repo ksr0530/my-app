@@ -120,7 +120,7 @@ function buildLocalFallbackSummary(
     mostMentioned: highlightReview
       ? `"${highlightReview}" 등 ${topTagsText}에 대한 긍정적인 언급이 가장 많아요.`
       : `${restaurantName}의 음식 맛과 식사 만족도에 대한 긍정적인 평가가 많아요.`,
-    summary: `재학생 리뷰 ${reviews.length}개 기준 평균 ${avg.toFixed(1)}점을 받은 '${restaurantName}'입니다. 특히 ${topTagsText} 관련 만족도가 높게 나타나며, 수업 전후나 식사 시간에 편하게 방문하기 좋다는 평이 주를 이룹니다.`,
+    summary: `재학생 리뷰 ${reviews.length}개 기준 평균 ${avg.toFixed(1)}점이에요. ${topTagsText} 관련 만족도가 높다는 의견이 많아요.`,
     reviewCount: reviews.length,
   };
 }
@@ -177,12 +177,13 @@ export async function GET(request: Request) {
     }
 
     const reviewLines = reviews
-      .map((r, idx) => `${idx + 1}. (${r.rating}점) ${r.content}`)
+      .map((r: { rating: number; content: string }, idx: number) => `${idx + 1}. (${r.rating}점) ${r.content}`)
       .join("\n");
 
     const prompt = `
-너는 대학생 맛집 앱 '쩝쩝대'의 AI 리뷰 분석가야.
-아래 '${restaurant.name}' 식당의 실제 학생 리뷰 ${reviews.length}개를 분석해서 반드시 지정된 JSON 형식으로만 응답해.
+너는 대학생 맛집 앱 '쩝쩝대'의 리뷰 분석 AI야. 실제 재학생 리뷰만 근거로 과장 없이 짧고 정확하게 분석해.
+식당명: ${restaurant.name}
+리뷰 수: ${reviews.length}개
 
 [리뷰 목록]
 ${reviewLines}
@@ -194,14 +195,16 @@ ${reviewLines}
     { "keyword": "핵심키워드2", "count": 언급된리뷰수숫자 },
     { "keyword": "핵심키워드3", "count": 언급된리뷰수숫자 }
   ],
-  "mostMentioned": "리뷰에서 가장 많이 공통으로 언급된 핵심 내용을 한 문장으로 요약",
-  "summary": "식당의 맛, 양, 가성비, 분위기, 혼밥 적합도 등을 종합한 2~3문장의 친절한 요약"
+  "mostMentioned": "가장 많이 반복된 특징을 25자 이내 한 문장으로 요약",
+  "summary": "학생이 빠르게 읽을 수 있는 1~2문장, 80자 이내의 핵심 요약"
 }
 
 주의사항:
-- keywords는 3~5개 사이로 뽑고, keyword에는 '#' 기호를 붙이지 마.
-- count는 반드시 정수(number)로 넣어줘.
-- 반드시 순수 JSON 객체만 출력해.
+- keywords는 리뷰에서 실제로 반복된 맛·양·가격·분위기·서비스 관련 단어 3개만 뽑아. 단어는 8자 이내로 작성해.
+- count는 해당 키워드가 포함된 리뷰의 개수이며 반드시 정수(number)로 넣어.
+- mostMentioned는 가장 많은 리뷰가 공통으로 말한 내용 1개만 작성해.
+- summary에는 근거 없는 정보, 주소, 영업시간, 메뉴 가격을 추가하지 마.
+- 이모지, 마크다운, 줄바꿈, 설명 문장을 사용하지 말고 반드시 순수 JSON 객체만 출력해.
 `.trim();
 
     try {

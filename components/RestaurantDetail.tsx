@@ -47,6 +47,7 @@ export default function RestaurantDetail({
   const [summaryError, setSummaryError] = useState("");
   const [showAllReviews, setShowAllReviews] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [expandedPhotos, setExpandedPhotos] = useState<Record<string, boolean>>({});
   const [reportId, setReportId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
@@ -122,7 +123,7 @@ export default function RestaurantDetail({
             <span>({reviews.length})</span>
           </div>
         </section>
-        <div className="restaurant-photo-placeholder">식당 사진</div>
+        {restaurant.imageUrl ? <Image className="restaurant-main-photo" src={restaurant.imageUrl} alt={`${restaurant.name} 대표 사진`} width={390} height={148} /> : <div className="restaurant-photo-placeholder">식당 사진</div>}
         <section className="restaurant-action-row">
           <button className="restaurant-action-button" onClick={openSummary}>
             ✦ AI 리뷰 요약
@@ -170,7 +171,7 @@ export default function RestaurantDetail({
                       )}
                       {r.photos?.length ? (
                         <div className="review-photo-list">
-                          {r.photos.map((url) => (
+                          {(expandedPhotos[r.reviewId] ? r.photos : r.photos.slice(0, 2)).map((url) => (
                             <Image
                               key={url}
                               src={url}
@@ -180,6 +181,7 @@ export default function RestaurantDetail({
                               className="review-photo"
                             />
                           ))}
+                          {r.photos.length > 2 && <button type="button" className="review-photo-more" onClick={() => setExpandedPhotos((current) => ({ ...current, [r.reviewId]: !current[r.reviewId] }))}>{expandedPhotos[r.reviewId] ? "−" : `+${r.photos.length - 2}`}</button>}
                         </div>
                       ) : null}
                       <div className="content-action-row">

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useUserStore } from "../store/userStore";
 
 export function ReportModal({ open, targetType, targetId, onClose }: { open: boolean; targetType: "REVIEW" | "COMMUNITY"; targetId: string; onClose: () => void }) {
@@ -7,12 +7,15 @@ export function ReportModal({ open, targetType, targetId, onClose }: { open: boo
   const [reason, setReason] = useState("부적절한 내용");
   const [detail, setDetail] = useState("");
   const [done, setDone] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => { if (open) { setDone(false); setError(""); } }, [open, targetId]);
   if (!open) return null;
   async function submit() {
     const response = await fetch("/api/reports", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reporterId: userId, targetType, targetId, reason, detail: reason === "기타" ? detail.trim() : null }) });
-    if (response.ok) setDone(true);
+    const data = await response.json().catch(() => ({}));
+    if (response.ok) setDone(true); else setError(data.message ?? "신고 접수에 실패했습니다.");
   }
-  return <div className="action-modal-backdrop"><div className="action-modal">{done ? <><div className="action-modal-icon">✓</div><h2>신고가 접수되었어요</h2><p>관리자가 내용을 확인한 후 처리할게요.</p><button onClick={onClose} className="primary-action">확인</button></> : <><h2>신고하기</h2><p>신고 사유를 선택해주세요.</p><select value={reason} onChange={(e) => { setReason(e.target.value); if (e.target.value !== "기타") setDetail(""); }}><option>부적절한 내용</option><option>광고·홍보성 글</option><option>욕설·비방</option><option>허위 정보</option><option>기타</option></select>{reason === "기타" && <textarea value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="신고 사유를 직접 입력해주세요." rows={3} /> }<div className="modal-actions"><button onClick={onClose}>취소</button><button onClick={submit} className="primary-action" disabled={reason === "기타" && !detail.trim()}>신고하기</button></div></>}</div></div>;
+  return <div className="action-modal-backdrop"><div className="action-modal">{done ? <><div className="action-modal-icon">✓</div><h2>신고가 접수되었어요</h2><p>관리자가 내용을 확인한 후 처리할게요.</p><button onClick={onClose} className="primary-action">확인</button></> : <><h2>신고하기</h2><p>신고 사유를 선택해주세요.</p><select value={reason} onChange={(e) => { setReason(e.target.value); setError(""); if (e.target.value !== "기타") setDetail(""); }}><option>부적절한 내용</option><option>광고·홍보성 글</option><option>욕설·비방</option><option>허위 정보</option><option>기타</option></select>{reason === "기타" && <textarea value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="신고 사유를 직접 입력해주세요." rows={3} /> }{error && <p className="form-message">{error}</p>}<div className="modal-actions"><button onClick={onClose}>취소</button><button onClick={submit} className="primary-action" disabled={reason === "기타" && !detail.trim()}>신고하기</button></div></>}</div></div>;
 }
 
 export function DeleteModal({ open, label, onClose, onConfirm }: { open: boolean; label: string; onClose: () => void; onConfirm: () => void }) {
