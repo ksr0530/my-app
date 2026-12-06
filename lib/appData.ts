@@ -11,6 +11,7 @@ export type RestaurantCard = {
   category: string;
   suitableFor: number[];
   imageUrl?: string | null;
+  photos?: string[];
   addressName?: string | null;
   roadAddress?: string | null;
 };
@@ -112,13 +113,13 @@ function normalizeRestaurantDescription(description: string | null, categoryName
   return `음식점 > ${menuType}`;
 }
 
-function normalizeRestaurant(row: { restaurantId: string; name: string; description: string | null; imageUrl?: string | null; categoryName?: string | null; avgRating: number | null; latitude: number | null; longitude: number | null; category?: string | null; suitableFor?: string | null; addressName?: string | null; roadAddress?: string | null; _count?: { reviews: number } }): RestaurantCard {
+function normalizeRestaurant(row: { restaurantId: string; name: string; description: string | null; imageUrl?: string | null; photos?: Array<{ photoUrl: string }>; categoryName?: string | null; avgRating: number | null; latitude: number | null; longitude: number | null; category?: string | null; suitableFor?: string | null; addressName?: string | null; roadAddress?: string | null; _count?: { reviews: number } }): RestaurantCard {
   const fallback = demoRestaurants.find((item) => item.restaurantId === row.restaurantId);
   const categorySource = [row.categoryName, row.name, row.description].filter(Boolean).join(" ");
   const detectedCategory = classifyFoodCategory(categorySource);
   const storedCategory = row.category === "양식" ? "기타" : row.category;
   const category = detectedCategory !== "기타" ? detectedCategory : storedCategory && storedCategory !== "기타" ? storedCategory : fallback?.category ?? "기타";
-  return { restaurantId: row.restaurantId, name: row.name, description: normalizeRestaurantDescription(row.description, row.categoryName, category), imageUrl: row.imageUrl ?? null, avgRating: row.avgRating ?? fallback?.avgRating ?? 0, reviewCount: row._count?.reviews ?? fallback?.reviewCount ?? 0, latitude: row.latitude ?? fallback?.latitude ?? null, longitude: row.longitude ?? fallback?.longitude ?? null, category, suitableFor: row.suitableFor?.split(",").map(Number).filter(Boolean) ?? fallback?.suitableFor ?? [1, 2, 4], addressName: row.addressName ?? null, roadAddress: row.roadAddress ?? null };
+  return { restaurantId: row.restaurantId, name: row.name, description: normalizeRestaurantDescription(row.description, row.categoryName, category), imageUrl: row.imageUrl ?? null, photos: row.photos?.map((photo) => photo.photoUrl) ?? (row.imageUrl ? [row.imageUrl] : []), avgRating: row.avgRating ?? fallback?.avgRating ?? 0, reviewCount: row._count?.reviews ?? fallback?.reviewCount ?? 0, latitude: row.latitude ?? fallback?.latitude ?? null, longitude: row.longitude ?? fallback?.longitude ?? null, category, suitableFor: row.suitableFor?.split(",").map(Number).filter(Boolean) ?? fallback?.suitableFor ?? [1, 2, 4], addressName: row.addressName ?? null, roadAddress: row.roadAddress ?? null };
 }
 
 export async function getRestaurants(): Promise<RestaurantCard[]> {
@@ -132,7 +133,7 @@ export async function getRestaurants(): Promise<RestaurantCard[]> {
 
 export async function getRestaurantById(restaurantId: string): Promise<RestaurantCard | null> {
   try {
-    const row = await prisma.restaurant.findUnique({ where: { restaurantId }, include: { _count: { select: { reviews: { where: { deletedAt: null } } } } } });
+    const row = await prisma.restaurant.findUnique({ where: { restaurantId }, include: { photos: { orderBy: { sortOrder: "asc" } }, _count: { select: { reviews: { where: { deletedAt: null } } } } } });
     if (row) return normalizeRestaurant(row);
   } catch { /* fallback */ }
   return demoRestaurants.find((restaurant) => restaurant.restaurantId === restaurantId) ?? null;

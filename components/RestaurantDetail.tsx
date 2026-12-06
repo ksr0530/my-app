@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { RestaurantCard, ReviewCard } from "../lib/appData";
 import { useUserStore } from "../store/userStore";
 import { DeleteModal, ReportModal } from "./ActionModals";
+import PhotoSlider from "./PhotoSlider";
 
 type Summary = {
   keywords: Array<{ keyword: string; count: number }>;
@@ -47,12 +48,12 @@ export default function RestaurantDetail({
   const [summaryError, setSummaryError] = useState("");
   const [showAllReviews, setShowAllReviews] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [expandedPhotos, setExpandedPhotos] = useState<Record<string, boolean>>({});
   const [reportId, setReportId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const userId = useUserStore((s) => s.id);
   const average = restaurant.avgRating;
+  const restaurantPhotos = restaurant.photos?.length ? restaurant.photos : restaurant.imageUrl ? [restaurant.imageUrl] : [];
   const visibleReviews = showAllReviews ? reviews : reviews.slice(0, 3);
   const restaurantDescription = (restaurant.description ?? "")
     .replace(restaurant.roadAddress ?? "", "")
@@ -123,7 +124,7 @@ export default function RestaurantDetail({
             <span>({reviews.length})</span>
           </div>
         </section>
-        {restaurant.imageUrl ? <Image className="restaurant-main-photo" src={restaurant.imageUrl} alt={`${restaurant.name} 대표 사진`} width={390} height={148} /> : <div className="restaurant-photo-placeholder">식당 사진</div>}
+        {restaurantPhotos.length ? <PhotoSlider className="restaurant-detail-photo-slider" photos={restaurantPhotos} alt={`${restaurant.name} 식당 사진`} /> : <div className="restaurant-photo-placeholder">식당 사진</div>}
         <section className="restaurant-action-row">
           <button className="restaurant-action-button" onClick={openSummary}>
             ✦ AI 리뷰 요약
@@ -169,21 +170,7 @@ export default function RestaurantDetail({
                           {expanded[r.reviewId] ? "접기" : "더보기"}
                         </button>
                       )}
-                      {r.photos?.length ? (
-                        <div className="review-photo-list">
-                          {(expandedPhotos[r.reviewId] ? r.photos : r.photos.slice(0, 2)).map((url) => (
-                            <Image
-                              key={url}
-                              src={url}
-                              alt="리뷰 첨부 사진"
-                              width={100}
-                              height={100}
-                              className="review-photo"
-                            />
-                          ))}
-                          {r.photos.length > 2 && <button type="button" className="review-photo-more" onClick={() => setExpandedPhotos((current) => ({ ...current, [r.reviewId]: !current[r.reviewId] }))}>{expandedPhotos[r.reviewId] ? "−" : `+${r.photos.length - 2}`}</button>}
-                        </div>
-                      ) : null}
+                      {r.photos?.length ? <PhotoSlider className="review-photo-slider" photos={r.photos} alt="리뷰 첨부 사진" /> : null}
                       <div className="content-action-row">
                         {own ? (
                           <>

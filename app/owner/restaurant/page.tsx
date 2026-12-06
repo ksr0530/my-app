@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useUserStore } from "../../../store/userStore";
+import PhotoSlider from "../../../components/PhotoSlider";
 
 type Review = { reviewId: string; content: string; rating: number; createdAt: string; user: { name: string } };
 type RestaurantPhoto = { photoId: string; photoUrl: string };
@@ -110,7 +111,7 @@ export default function OwnerRestaurantPage() {
       {message && <p className="form-message">{message}</p>}
       <button className="primary-wide" disabled={saving}>{saving ? "저장 중..." : "저장하기"}</button>
     </form> : <main className="owner-restaurant-view">
-      <div className="owner-restaurant-image">{restaurant?.imageUrl ? <img src={restaurant.imageUrl} alt="식당 대표 이미지" /> : <span>🍽️</span>}</div>
+      {photos.length ? <PhotoSlider className="owner-restaurant-photo-slider" photos={photos.map((photo) => photo.photoUrl)} alt="식당 사진" /> : <div className="owner-restaurant-image"><span>🍽️</span></div>}
       <div className="owner-restaurant-title-row"><div><p className="kicker">식당 정보</p><h2>{restaurant?.name ?? "식당 정보 불러오는 중"}</h2></div><button type="button" className="outline-small-button" onClick={() => { setMessage(""); setEditing(true); }} disabled={!restaurant}>수정</button></div>
       <p className="owner-restaurant-description">{restaurant?.description || "등록된 식당 소개가 없습니다."}</p>
       <p className="owner-restaurant-address">📍 <span>{restaurant?.roadAddress || "도로명 주소가 없습니다."}</span></p>
