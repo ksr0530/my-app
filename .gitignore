@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 로컬 테스트 업로드 이미지 제외
+/public/uploads/*
+!/public/uploads/.gitkeep

@@ -367,7 +367,7 @@ button, input, textarea, select { font: inherit; }
 .recommendation-tile-body { min-height: 78px; padding: 8px 9px 10px; }
 .recommendation-tile-body strong { display: block; overflow: hidden; font-size: 12px; font-weight: 900; text-overflow: ellipsis; white-space: nowrap; }
 .recommendation-tile-body p { margin-top: 4px; color: var(--secondary); font-size: 9px; }
-.recommendation-tile-body small { display: -webkit-box; overflow: hidden; margin-top: 5px; color: #888; font-size: 9px; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.recommendation-tile-body small { display: -webkit-box; overflow: hidden; margin-top: 5px; color: #888; font-size: 9px; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .recommendation-empty { border: 1px dashed rgba(26,52,79,.2); padding: 20px 10px; color: #888; font-size: 11px; text-align: center; }
 
 .related-keyword-box { border-bottom: 1px solid #eee; padding: 10px 12px 9px; background: #fffdf3; }
@@ -477,3 +477,273 @@ button, input, textarea, select { font: inherit; }
 .review-photo-slider .photo-slider-arrow{width:27px;height:27px;font-size:22px}
 .review-photo-slider .photo-slider-arrow-left{left:5px}.review-photo-slider .photo-slider-arrow-right{right:5px}
 .restaurant-detail-photo-slider,.owner-restaurant-photo-slider{height:220px}
+/* ===== 사진 UI 업그레이드 (식당 상세 캐러셀 + 리뷰 가로 슬라이더 + 확대/줌 라이트박스 + 삭제 X 버튼) ===== */
+
+/* 1. 식당 상세 & 사장님 내 식당: 1장씩 크게 + 좌우 화살표 + 1/2 카운터 */
+.hero-carousel-slider {
+  position: relative;
+  height: 215px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #ececec;
+}
+.restaurant-detail-photo-slider.hero-carousel-slider {
+  width: calc(100% - 40px);
+  margin: 0 20px;
+}
+.owner-restaurant-photo-slider.hero-carousel-slider {
+  width: 100%;
+  margin: 0;
+}
+.hero-carousel-stage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+.hero-carousel-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hero-carousel-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 50%;
+  background: rgba(20, 24, 31, 0.56);
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.hero-carousel-arrow-left { left: 10px; }
+.hero-carousel-arrow-right { right: 10px; }
+.hero-carousel-arrow:active { transform: translateY(-50%) scale(0.94); }
+.hero-carousel-counter {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  z-index: 2;
+  border-radius: 999px;
+  background: rgba(20, 24, 31, 0.68);
+  padding: 4px 10px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+/* 2. 리뷰 첨부 사진: 깔끔한 가로 슬라이더 (스크롤바 표시) */
+.review-strip-slider.review-photo-slider {
+  width: 100%;
+  height: auto;
+  margin: 10px 0 0;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+}
+.review-strip-track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: #9a9a9a #ebebeb;
+}
+.review-strip-track::-webkit-scrollbar {
+  display: block;
+  height: 7px;
+}
+.review-strip-track::-webkit-scrollbar-track {
+  border-radius: 999px;
+  background: #ebebeb;
+}
+.review-strip-track::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #9a9a9a;
+}
+.review-strip-item {
+  width: 84px;
+  height: 84px;
+  min-width: 84px;
+  flex: 0 0 84px;
+  padding: 0;
+  border: 1px solid #e2e2e2;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f5f5f5;
+  cursor: zoom-in;
+}
+.review-strip-item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 3. 사진 클릭 시 어두운 배경 확대 뷰어 (줌인/줌아웃 + 좌우 넘기기) */
+.photo-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.86);
+  padding: 20px;
+}
+.photo-lightbox-toolbar {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  z-index: 205;
+  display: flex;
+  width: min(calc(100% - 32px), 400px);
+  align-items: center;
+  justify-content: space-between;
+  transform: translateX(-50%);
+}
+.photo-lightbox-zoom-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  padding: 5px 10px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.photo-lightbox-zoom-controls button {
+  display: flex;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.photo-lightbox-zoom-controls button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.photo-lightbox-close {
+  display: flex;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+.photo-lightbox-stage {
+  display: flex;
+  max-width: min(94vw, 420px);
+  max-height: 74dvh;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+}
+.photo-lightbox-image {
+  display: block;
+  max-width: 100%;
+  max-height: 74dvh;
+  border-radius: 8px;
+  object-fit: contain;
+  transform-origin: center center;
+  transition: transform 0.18s ease;
+  cursor: zoom-in;
+}
+.photo-lightbox-arrow {
+  position: fixed;
+  top: 50%;
+  z-index: 205;
+  display: flex;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+.photo-lightbox-arrow-left { left: 14px; }
+.photo-lightbox-arrow-right { right: 14px; }
+.photo-lightbox-counter {
+  margin-top: 14px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* 4. 사진 등록/수정 화면 오른쪽 위 검은 동그라미 X 삭제 버튼 */
+.edit-photo-item button,
+.review-selected-photo button {
+  top: -7px;
+  right: -7px;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #111;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+/* 리뷰 작성 첨부 사진이 화면 밖으로 삐져나가지 않도록 3열 그리드 고정 */
+.review-selected-photos {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin: 12px 0 4px;
+}
+.review-selected-photo {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 1;
+}
+.review-selected-photo img {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* 리뷰 작성 페이지 식당 이름 가운데 정렬 */
+.review-composer-main h1 {
+  align-self: center;
+  width: 100%;
+  text-align: center;
+}
