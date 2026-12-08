@@ -39,27 +39,32 @@ enum OwnerApplicationStatus {
 }
 
 model User {
-  id                   String              @id @db.VarChar(50)
-  name                 String              @db.VarChar(50)
-  email                String              @unique @db.VarChar(100)
-  password             String              @db.VarChar(255)
-  university           String              @db.VarChar(50)
-  isStudentVerified    Boolean?            @default(false)
-  role                 UserRole            @default(USER)
-  ownerApprovalStatus  OwnerApprovalStatus @default(NONE)
-  createdAt            DateTime            @default(now())
-  updatedAt            DateTime            @updatedAt
-  reviews              Review[]
-  communities          Community[]
-  reports              Report[]
-  ownerApplications    OwnerApplication[]
-  ownedRestaurants     Restaurant[]
-  searchHistories      SearchHistory[]
-  comments             CommunityComment[]
-  communityMemberships CommunityMember[]
-  adminConversations   AdminConversation[] @relation("AdminConversations")
-  ownerConversations   AdminConversation[] @relation("OwnerConversations")
-  sentMessages         SupportMessage[]    @relation("MessageSender")
+  id                       String              @id @db.VarChar(50)
+  name                     String              @db.VarChar(50)
+  email                    String              @unique @db.VarChar(100)
+  password                 String              @db.VarChar(255)
+  university               String              @db.VarChar(50)
+  isStudentVerified        Boolean?            @default(false)
+  role                     UserRole            @default(USER)
+  ownerApprovalStatus      OwnerApprovalStatus @default(NONE)
+  communityRestrictedUntil DateTime?
+  communityRestrictionDays Int?
+  reviewRestrictedUntil    DateTime?
+  reviewRestrictionDays    Int?
+  createdAt                DateTime            @default(now())
+  updatedAt                DateTime            @updatedAt
+  reviews                  Review[]
+  communities              Community[]
+  reports                  Report[]
+  ownerApplications        OwnerApplication[]
+  ownedRestaurants         Restaurant[]
+  searchHistories          SearchHistory[]
+  comments                 CommunityComment[]
+  communityMemberships     CommunityMember[]
+  adminConversations       AdminConversation[] @relation("AdminConversations")
+  ownerConversations       AdminConversation[] @relation("OwnerConversations")
+  sentMessages             SupportMessage[]    @relation("MessageSender")
+  notifications            UserNotification[]
 }
 
 model Restaurant {
@@ -126,6 +131,7 @@ model Community {
   content      String?            @db.Text
   category     String?            @db.VarChar(20)
   targetCount  Int
+  openAt       DateTime?
   currentCount Int                @default(1)
   isClosed     Boolean            @default(false)
   createdAt    DateTime           @default(now())
@@ -165,6 +171,7 @@ model CommunityComment {
   postId    String    @db.VarChar(50)
   userId    String    @db.VarChar(50)
   content   String    @db.Text
+  isHidden  Boolean   @default(false)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   post      Community @relation(fields: [postId], references: [postId], onDelete: Cascade)
@@ -172,6 +179,17 @@ model CommunityComment {
   reports   Report[]
 
   @@index([postId, createdAt])
+}
+
+model UserNotification {
+  notificationId String   @id @default(cuid()) @db.VarChar(50)
+  userId         String   @db.VarChar(50)
+  message        String   @db.Text
+  isRead         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
 }
 
 model CommunityMember {

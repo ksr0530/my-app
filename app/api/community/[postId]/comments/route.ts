@@ -3,7 +3,7 @@ import { prisma } from "../../../../../lib/prisma";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ postId: string }> }) {
   const { postId } = await params;
-  const comments = await prisma.communityComment.findMany({ where: { postId }, include: { user: { select: { name: true } } }, orderBy: { createdAt: "asc" } });
+  const comments = await prisma.communityComment.findMany({ where: { postId, isHidden: false }, include: { user: { select: { name: true } } }, orderBy: { createdAt: "asc" } });
   return NextResponse.json(comments);
 }
 

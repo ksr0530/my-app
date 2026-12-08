@@ -16,18 +16,19 @@ type Report = {
 };
 
 const processOptions = [
-  "게시물 숨김",
-  "커뮤니티 이용 제한 1일",
-  "커뮤니티 이용 제한 7일",
+  "리뷰/게시물 숨김",
+  "리뷰/커뮤니티 이용제한 1일",
+  "리뷰/커뮤니티 이용제한 7일",
   "주의 안내만 전송",
-  "허위 신고로 판단 · 별도 조치 없음",
+  "허위신고로 판단 별도 조치 없음",
+  "사용자 7일 정지",
 ];
 
 export default function AdminReports() {
   const [tab, setTab] = useState("ALL");
   const [rows, setRows] = useState<Report[]>([]);
   const [selected, setSelected] = useState<Report | null>(null);
-  const [processAction, setProcessAction] = useState("게시물 숨김");
+  const [processAction, setProcessAction] = useState("리뷰/게시물 숨김");
 
   useEffect(() => {
     fetch(`/api/reports?${tab === "처리완료" ? "status=RESOLVED" : tab === "ALL" ? "type=ALL" : `type=${tab === "게시글" ? "COMMUNITY" : "REVIEW"}`}`)
@@ -38,7 +39,7 @@ export default function AdminReports() {
 
   function openProcessModal(report: Report) {
     setSelected(report);
-    setProcessAction("게시물 숨김");
+    setProcessAction("리뷰/게시물 숨김");
   }
 
   async function process() {
@@ -67,7 +68,7 @@ export default function AdminReports() {
             <div>
               <span className="admin-badge">{item.targetType === "REVIEW" ? "리뷰" : item.targetType === "COMMENT" ? "댓글" : "게시글"}</span>
               <strong>{item.reason === "기타" && item.detail ? `기타 (${item.detail})` : item.reason}</strong>
-              <p>{item.review?.content ?? item.comment?.content ?? (item.post ? `${item.post.title}${item.post.content ? `: ${item.post.content}` : ""}` : "신고 대상 원문 없음")}</p>
+              <p>{item.review?.content ?? item.comment?.content ?? item.post?.content ?? "신고 대상 원문 없음"}</p>
               <small>신고자 @{item.reporter?.id ?? "확인 불가"} · 신고 대상자 @{item.review?.user.id ?? item.comment?.user.id ?? item.post?.user.id ?? "확인 불가"}</small>
               <small>{new Date(item.createdAt).toLocaleDateString()} · {item.status === "RESOLVED" ? "처리완료" : "처리 대기"}</small>
             </div>
