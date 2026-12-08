@@ -174,53 +174,54 @@ export default function PhotoSlider({
           </div>
 
           <div
-            className="photo-lightbox-stage"
+            className="photo-lightbox-frame"
             onClick={(event) => event.stopPropagation()}
-            onWheel={(event) => {
-              event.preventDefault();
-              changeZoom(event.deltaY < 0 ? 0.25 : -0.25);
-            }}
           >
-            <img
-              src={photos[lightboxIndex]}
-              alt={`${alt} ${lightboxIndex + 1}`}
-              className="photo-lightbox-image"
-              style={{ transform: `scale(${zoom})` }}
-              onDoubleClick={() => setZoom((prev) => (prev > 1 ? 1 : 2))}
-            />
+            <div
+              className="photo-lightbox-stage"
+              onWheel={(event) => {
+                event.preventDefault();
+                changeZoom(event.deltaY < 0 ? 0.25 : -0.25);
+              }}
+            >
+              <img
+                src={photos[lightboxIndex]}
+                alt={`${alt} ${lightboxIndex + 1}`}
+                className="photo-lightbox-image"
+                style={{ transform: `scale(${zoom})` }}
+                onDoubleClick={() => setZoom((prev) => (prev > 1 ? 1 : 2))}
+              />
+            </div>
+
+            {photos.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  className="photo-lightbox-arrow photo-lightbox-arrow-left"
+                  onClick={() => moveLightbox(-1)}
+                  aria-label="이전 사진"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  className="photo-lightbox-arrow photo-lightbox-arrow-right"
+                  onClick={() => moveLightbox(1)}
+                  aria-label="다음 사진"
+                >
+                  ›
+                </button>
+              </>
+            )}
           </div>
 
           {photos.length > 1 && (
-            <>
-              <button
-                type="button"
-                className="photo-lightbox-arrow photo-lightbox-arrow-left"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  moveLightbox(-1);
-                }}
-                aria-label="이전 사진"
-              >
-                ‹
-              </button>
-              <button
-                type="button"
-                className="photo-lightbox-arrow photo-lightbox-arrow-right"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  moveLightbox(1);
-                }}
-                aria-label="다음 사진"
-              >
-                ›
-              </button>
-              <div
-                className="photo-lightbox-counter"
-                onClick={(event) => event.stopPropagation()}
-              >
-                {lightboxIndex + 1}/{photos.length}
-              </div>
-            </>
+            <div
+              className="photo-lightbox-counter"
+              onClick={(event) => event.stopPropagation()}
+            >
+              {lightboxIndex + 1}/{photos.length}
+            </div>
           )}
         </div>
       )}

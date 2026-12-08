@@ -747,3 +747,25 @@ button, input, textarea, select { font: inherit; }
   width: 100%;
   text-align: center;
 }
+/* 확대 뷰어 화살표를 브라우저 끝이 아닌 중앙 사진 프레임 양옆에 고정 */
+.photo-lightbox-frame {
+  position: relative;
+  display: flex;
+  width: min(94vw, 420px);
+  align-items: center;
+  justify-content: center;
+}
+.photo-lightbox-frame .photo-lightbox-stage {
+  width: 100%;
+}
+.photo-lightbox-frame .photo-lightbox-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.photo-lightbox-frame .photo-lightbox-arrow-left {
+  left: 10px;
+}
+.photo-lightbox-frame .photo-lightbox-arrow-right {
+  right: 10px;
+}

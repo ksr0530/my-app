@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useUserStore } from "../../../store/userStore";
 import PhotoSlider from "../../../components/PhotoSlider";
 
-type Review = { reviewId: string; content: string; rating: number; createdAt: string; user: { name: string } };
+type Review = { reviewId: string; content: string; rating: number; createdAt: string; user: { name: string }; photos?: string[] };
 type RestaurantPhoto = { photoId: string; photoUrl: string };
 type Restaurant = { restaurantId: string; name: string; description: string | null; imageUrl: string | null; roadAddress: string | null; addressName: string | null; avgRating: number | null; reviews: Review[]; photos?: RestaurantPhoto[] };
 
@@ -102,7 +102,7 @@ export default function OwnerRestaurantPage() {
       <label>식당 이름<input value={name} onChange={(e) => setName(e.target.value)} required /></label>
       <label>식당 소개<textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={5} /></label>
       <label>도로명 주소<input value={roadAddress} onChange={(e) => setRoadAddress(e.target.value)} placeholder="도로명 주소를 입력해주세요" /></label>
-      <label className="owner-photo-add">식당 사진<span className="owner-photo-button">▣　사진 추가<input type="file" accept="image/*" multiple hidden disabled={photoCount >= 5} onChange={(e) => { selectImages(Array.from(e.target.files ?? [])); e.currentTarget.value = ""; }} /></span></label>
+      <label className="owner-photo-add">식당 사진<span className="owner-photo-button">▣ 사진 추가<input type="file" accept="image/*" multiple hidden disabled={photoCount >= 5} onChange={(e) => { selectImages(Array.from(e.target.files ?? [])); e.currentTarget.value = ""; }} /></span></label>
       {(photos.length > 0 || newPhotos.length > 0) && <div className="edit-photo-grid owner-edit-photo-grid">
         {photos.map((photo) => <div className="edit-photo-item" key={photo.photoId}><img src={photo.photoUrl} alt="기존 식당 사진" /><button type="button" onClick={() => removeExistingPhoto(photo.photoId)} aria-label="기존 식당 사진 삭제">×</button></div>)}
         {newPhotos.map((file, index) => <div className="edit-photo-item" key={`${file.name}-${file.lastModified}-${index}`}><img src={URL.createObjectURL(file)} alt="새 식당 사진" /><button type="button" onClick={() => removeNewPhoto(index)} aria-label="새 식당 사진 삭제">×</button></div>)}
@@ -116,7 +116,7 @@ export default function OwnerRestaurantPage() {
       <p className="owner-restaurant-description">{restaurant?.description || "등록된 식당 소개가 없습니다."}</p>
       <p className="owner-restaurant-address">📍 <span>{restaurant?.roadAddress || "도로명 주소가 없습니다."}</span></p>
       <div className="owner-restaurant-score"><Stars rating={restaurant?.avgRating ?? 0} /><strong>{(restaurant?.avgRating ?? 0).toFixed(1)}</strong><span>({restaurant?.reviews.length ?? 0})</span></div>
-      <section className="owner-reviews-section"><div className="reviews-heading"><h3>리뷰</h3><span>★ {(restaurant?.avgRating ?? 0).toFixed(1)}({restaurant?.reviews.length ?? 0})</span></div>{restaurant?.reviews.length ? <><div className="review-list">{restaurant.reviews.slice(0, showAllReviews ? undefined : 3).map((review) => <article className="review-item" key={review.reviewId}><div className="review-avatar">●</div><div className="review-content"><div className="review-meta"><strong>{review.user.name}</strong><Stars rating={review.rating} /><span>{new Date(review.createdAt).toLocaleDateString("ko-KR")}</span></div><p>{review.content}</p></div></article>)}</div>{restaurant.reviews.length > 3 && <button type="button" className="review-more-button" onClick={() => setShowAllReviews((visible) => !visible)}>{showAllReviews ? "접기" : "더보기"}</button>}</> : <p className="empty-review">아직 작성된 리뷰가 없어요.</p>}</section>
+      <section className="owner-reviews-section"><div className="reviews-heading"><h3>리뷰</h3><span>★ {(restaurant?.avgRating ?? 0).toFixed(1)}({restaurant?.reviews.length ?? 0})</span></div>{restaurant?.reviews.length ? <><div className="review-list">{restaurant.reviews.slice(0, showAllReviews ? undefined : 3).map((review) => <article className="review-item" key={review.reviewId}><div className="review-avatar">●</div><div className="review-content"><div className="review-meta"><strong>{review.user.name}</strong><Stars rating={review.rating} /><span>{new Date(review.createdAt).toLocaleDateString("ko-KR")}</span></div><p>{review.content}</p>{review.photos?.length ? <PhotoSlider className="review-photo-slider" photos={review.photos} alt="리뷰 첨부 사진" /> : null}</div></article>)}</div>{restaurant.reviews.length > 3 && <button type="button" className="review-more-button" onClick={() => setShowAllReviews((visible) => !visible)}>{showAllReviews ? "접기" : "더보기"}</button>}</> : <p className="empty-review">아직 작성된 리뷰가 없어요.</p>}</section>
       {message && <p className="form-message">{message}</p>}
     </main>}
   </section>;
